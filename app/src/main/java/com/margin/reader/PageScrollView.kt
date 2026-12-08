@@ -1317,9 +1317,10 @@ class PageScrollView(ctx: Context) : View(ctx) {
 
 	private fun coHit(p: Int, c: Callout.Shape, x: Float, y: Float, grab: Float): Int {
 		fun near(px: Float, py: Float) = Math.hypot((x - psx(p, px)).toDouble(), (y - psy(p, py)).toDouble()) < grab
-		if (near(c.tip.x, c.tip.y)) return 1
-		if (near(c.box.right, c.box.bottom)) return 5
-		val b = RectF(psx(p, c.box.left), psy(p, c.box.top), psx(p, c.box.right), psy(p, c.box.bottom))
+		if (c.anchorId <= 0 && near(c.tip.x, c.tip.y)) return 1
+		if (c.anchorId <= 0 && near(c.box.right, c.box.bottom)) return 5
+		val box = if (c.anchorId > 0) RectF(c.box.left, c.box.top, c.box.left + 18f, c.box.top + 18f) else c.box
+		val b = RectF(psx(p, box.left), psy(p, box.top), psx(p, box.right), psy(p, box.bottom))
 		return if (b.contains(x, y)) 4 else 0
 	}
 
