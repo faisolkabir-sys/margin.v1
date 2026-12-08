@@ -59,7 +59,7 @@ class PageScrollView(ctx: Context) : View(ctx) {
 		fun onPlace(page: Int, x0: Float, y0: Float, x1: Float, y1: Float, dragged: Boolean)
 		/** A pen stroke or shape was made larger or smaller. */
 		fun onResize(page: Int, id: Int, from: RectF, to: RectF)
-		/** The new callout was dragged (tip, bend, box or corner). */
+		/** The new callout was dragged (tip or box/marker). */
 		fun onCalloutChange(page: Int, id: Int, sh: Callout.Shape) {}
 		/** A tap on a callout or text box that is already selected: write in it. */
 		fun onEditSelected()
@@ -232,7 +232,7 @@ class PageScrollView(ctx: Context) : View(ctx) {
 	private var moveDx = 0f
 	private var moveDy = 0f
 	private var editObj: Obj? = null
-	/** The new callout being dragged, and which part: 1 tip, 2 first bend, 3 second bend, 4 box, 5 corner. */
+	/** The callout being dragged: 1 tip, 4 box/marker, 5 resize corner. */
 	private var coEdit: Callout.Shape? = null
 	private var coPart = 0
 	private var coLastX = 0f
@@ -1288,7 +1288,8 @@ class PageScrollView(ctx: Context) : View(ctx) {
 	private fun drawCalloutHandles(canvas: Canvas, p: Int, an: PdfEngine.Annot) {
 		val c = (if (dragging == 16) coEdit else null) ?: Callout.parse(an.co, an.contents) ?: return
 		if (dragging == 16) {
-			canvas.drawRect(psx(p, c.box.left), psy(p, c.box.top), psx(p, c.box.right), psy(p, c.box.bottom), dashPaint)
+			val visible = if (c.anchorId > 0) RectF(c.box.left, c.box.top, c.box.left + 18f, c.box.top + 18f) else c.box
+			canvas.drawRect(psx(p, visible.left), psy(p, visible.top), psx(p, visible.right), psy(p, visible.bottom), dashPaint)
 			val a = Callout.start(c); val ks = Callout.knees(c)
 			val path = android.graphics.Path()
 			path.moveTo(psx(p, a.x), psy(p, a.y))
@@ -1309,8 +1310,9 @@ class PageScrollView(ctx: Context) : View(ctx) {
 			canvas.drawCircle(psx(p, x), psy(p, y), Ui.dpf(context, r + 2f), ringPaint)
 			canvas.drawCircle(psx(p, x), psy(p, y), Ui.dpf(context, r), handlePaint)
 		}
-		dot(c.tip.x, c.tip.y, 6f)
-		dot(c.box.right, c.box.bottom, 5f)
+		if (c.anchorId <= 0) dot(c.tip.x, c.tip.y, 6f)
+		val visible = if (c.anchorId > 0) RectF(c.box.left, c.box.top, c.box.left + 18f, c.box.top + 18f) else c.box
+		if (c.anchorId <= 0) dot(visible.right, visible.bottom, 5f)
 	}
 
 	private fun coHit(p: Int, c: Callout.Shape, x: Float, y: Float, grab: Float): Int {
@@ -1323,7 +1325,6 @@ class PageScrollView(ctx: Context) : View(ctx) {
 
 	/** Moves the dragged part to page point (x, y). Moving the box keeps the tip and lets Margin pick the bends again. */
 	private fun coMove(c: Callout.Shape, x: Float, y: Float) {
-		val ks = Callout.knees(c)
 		when (coPart) {
 			1 -> c.tip.set(x, y)
 			4 -> { c.box.offset(x - coLastX, y - coLastY); c.k1 = null; c.k2 = null }
