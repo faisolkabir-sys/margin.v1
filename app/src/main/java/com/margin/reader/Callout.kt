@@ -137,7 +137,8 @@ object Callout {
 
 	/** Where the leader leaves the box: the middle of the side facing the tip. */
 	fun start(s: Shape): PointF {
-		val b = s.box; val t = s.tip
+		val b = if (s.anchorId > 0) RectF(s.box.left, s.box.top, s.box.left + 18f, s.box.top + 18f) else s.box
+		val t = s.tip
 		return when {
 			t.x < b.left -> PointF(b.left, b.centerY())
 			t.x > b.right -> PointF(b.right, b.centerY())
@@ -226,8 +227,9 @@ object Callout {
 		val px = (-Math.sin(ang) * len * 0.45).toFloat(); val py = (Math.cos(ang) * len * 0.45).toFloat()
 		sb.append("${x(t.x)} ${y(t.y)} m ${x(bx + px)} ${y(by + py)} l ${x(bx - px)} ${y(by - py)} l h f\n")
 		// Box.
+		val visibleBox = if (st.anchorId > 0) RectF(b.left, b.top, b.left + 18f, b.top + 18f) else RectF(b)
 		val rad = if (st.box == 1) 8f else 5f
-		val bl = b.left; val bt = b.top; val br = b.right; val bb = b.bottom
+		val bl = visibleBox.left; val bt = visibleBox.top; val br = visibleBox.right; val bb = visibleBox.bottom
 		val q = rad * 0.55f
 		fun rr() = "${x(bl + rad)} ${y(bt)} m ${x(br - rad)} ${y(bt)} l ${x(br - rad + q)} ${y(bt)} ${x(br)} ${y(bt + rad - q)} ${x(br)} ${y(bt + rad)} c " +
 			"${x(br)} ${y(bb - rad)} l ${x(br)} ${y(bb - rad + q)} ${x(br - rad + q)} ${y(bb)} ${x(br - rad)} ${y(bb)} c " +
@@ -235,14 +237,19 @@ object Callout {
 			"${x(bl)} ${y(bt + rad)} l ${x(bl)} ${y(bt + rad - q)} ${x(bl + rad - q)} ${y(bt)} ${x(bl + rad)} ${y(bt)} c h "
 		sb.append("$fr $fg $fb rg ").append(rr()).append("B\n")
 
-		// Text.
-		sb.append("0.1 0.1 0.1 rg BT /Helv ${f(st.size)} Tf\n")
-		var ly = bt + PAD + st.size * 0.85f
-		for (line in shown(s.text, st.size, b.width() - PAD * 2)) {
-			sb.append("1 0 0 1 ${x(bl + PAD + if (st.box == 1) 2f else 0f)} ${y(ly)} Tm ${pdfStr(line)} Tj\n")
-			ly += st.size * 1.25f
+		// Compact linked notes show a marker; the full text lives in Margin's NotePopover.
+		if (st.anchorId > 0) {
+			sb.append("0.1 0.1 0.1 rg BT /Helv 11 Tf 1 0 0 1 ${x(bl + 5f)} ${y(bt + 12f)} Tm (N) Tj ET\n")
+		} else {
+			sb.append("0.1 0.1 0.1 rg BT /Helv ${f(st.size)} Tf\n")
+			var ly = bt + PAD + st.size * 0.85f
+			for (line in shown(s.text, st.size, b.width() - PAD * 2)) {
+				sb.append("1 0 0 1 ${x(bl + PAD + if (st.box == 1) 2f else 0f)} ${y(ly)} Tm ${pdfStr(line)} Tj\n")
+				ly += st.size * 1.25f
+			}
+			sb.append("ET\n")
 		}
-		sb.append("ET Q\n")
+		sb.append("Q\n")
 
 		val font = p.newDictionary()
 		font.put("Type", p.newName("Font")); font.put("Subtype", p.newName("Type1"))
