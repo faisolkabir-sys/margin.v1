@@ -236,7 +236,7 @@ object Callout {
 			"${x(bl + rad)} ${y(bb)} l ${x(bl + rad - q)} ${y(bb)} ${x(bl)} ${y(bb - rad + q)} ${x(bl)} ${y(bb - rad)} c " +
 			"${x(bl)} ${y(bt + rad)} l ${x(bl)} ${y(bt + rad - q)} ${x(bl + rad - q)} ${y(bt)} ${x(bl + rad)} ${y(bt)} c h "
 		sb.append("$fr $fg $fb rg ").append(rr()).append("B\n")
-		if (st.box == 1 && s.anchorId <= 0) {
+		if (st.box == 1) {
 			val p1: PointF; val p2: PointF
 			if (a0.x == bl || a0.x == br) {
 				p1 = PointF(a0.x, (a0.y - 5f).coerceIn(bt + 4f, bb - 4f))
