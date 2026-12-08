@@ -1,4 +1,5 @@
 name: Build Margin APK
+# Builds the feature branch APK for review before merging.
 
 on:
   push:
