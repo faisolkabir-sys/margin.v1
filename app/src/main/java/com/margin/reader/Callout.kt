@@ -31,7 +31,7 @@ object Callout {
 	const val KEY = "MgnCO"
 
 	/** Leader: 0 straight, 1 elbow, 2 curved. Line: 0 normal, 1 bold. Box: 0 clean, 1 minimal, 2 tinted, 3 bubble. */
-	class Style(var leader: Int = 1, var line: Int = 0, var box: Int = 0, var color: Int = COLORS[0], var size: Float = 11f, var locked: Boolean = false) {
+	class Style(var leader: Int = 3, var line: Int = 0, var box: Int = 0, var color: Int = COLORS[0], var size: Float = 11f, var locked: Boolean = false) {
 		fun copy() = Style(leader, line, box, color, size, locked)
 	}
 
@@ -50,12 +50,12 @@ object Callout {
 
 	fun lastStyle(c: Context): Style {
 		val p = c.getSharedPreferences("callout", Context.MODE_PRIVATE)
-		return Style(p.getInt("leader", 1), p.getInt("line", 0), p.getInt("box", 0), p.getInt("color", COLORS[0]), p.getFloat("size", 11f))
+		return Style(3, 0, if (p.getInt("box", 0) == 3) 1 else 0, p.getInt("color", COLORS[0]), p.getFloat("size", 11f))
 	}
 
 	fun saveStyle(c: Context, s: Style) {
 		c.getSharedPreferences("callout", Context.MODE_PRIVATE).edit()
-			.putInt("leader", s.leader).putInt("line", s.line).putInt("box", s.box).putInt("color", s.color).putFloat("size", s.size).apply()
+			.putInt("leader", 3).putInt("line", 0).putInt("box", s.box.coerceIn(0, 1)).putInt("color", s.color).putFloat("size", s.size).apply()
 	}
 
 	/* ---------- saved details ---------- */
@@ -73,7 +73,7 @@ object Callout {
 			val o = JSONObject(js)
 			Shape(PointF(o.getDouble("tx").toFloat(), o.getDouble("ty").toFloat()),
 				RectF(o.getDouble("bl").toFloat(), o.getDouble("bt").toFloat(), o.getDouble("br").toFloat(), o.getDouble("bb").toFloat()),
-				text, Style(o.optInt("k", 1), o.optInt("l").coerceIn(0, 1), o.optInt("b"), o.optInt("c", COLORS[0]), o.optDouble("s", 11.0).toFloat(), o.optBoolean("lk")),
+				text, Style(3, 0, if (o.optInt("b") == 3) 1 else 0, o.optInt("c", COLORS[0]), o.optDouble("s", 11.0).toFloat(), o.optBoolean("lk")),
 				if (o.has("k1x")) PointF(o.getDouble("k1x").toFloat(), o.getDouble("k1y").toFloat()) else null,
 				if (o.has("k2x")) PointF(o.getDouble("k2x").toFloat(), o.getDouble("k2y").toFloat()) else null)
 		}
@@ -150,11 +150,13 @@ object Callout {
 	fun knees(s: Shape): List<PointF> {
 		val a = start(s); val t = s.tip
 		val dx = t.x - a.x; val dy = t.y - a.y
-		return when (s.style.leader) {
-			1 -> listOf(s.k1 ?: if (a.x == s.box.left || a.x == s.box.right) PointF(t.x, a.y) else PointF(a.x, t.y))
-			2 -> listOf(s.k1 ?: PointF(a.x + dx / 3 - dy * 0.25f, a.y + dy / 3 + dx * 0.25f), s.k2 ?: PointF(a.x + dx * 2 / 3 - dy * 0.25f, a.y + dy * 2 / 3 + dx * 0.25f))
-			else -> emptyList()
-		}
+		val horizontal = kotlin.math.abs(dx) >= kotlin.math.abs(dy)
+		val mx = (a.x + t.x) / 2f
+		val my = (a.y + t.y) / 2f
+		return listOf(
+			s.k1 ?: if (horizontal) PointF(mx, a.y) else PointF(a.x, my),
+			s.k2 ?: if (horizontal) PointF(mx, t.y) else PointF(t.x, my)
+		)
 	}
 
 	/* ---------- writing the annotation ---------- */
@@ -294,9 +296,7 @@ object Callout {
 			mark()
 			box.addView(row)
 		}
-		chips("Leader", listOf("Straight", "Elbow", "Curved"), { s.leader }, { s.leader = it })
-		chips("Line", listOf("Normal", "Bold"), { s.line }, { s.line = it })
-		chips("Box", listOf("Clean", "Minimal", "Tinted", "Bubble"), { s.box }, { s.box = it })
+		chips("Design", listOf("Rounded rectangle", "Speech bubble"), { s.box }, { s.box = it })
 
 		box.addView(TextView(c).apply { this.text = "Colour"; textSize = 12f; setTextColor(0xFF666666.toInt()); setPadding(0, px(12f), 0, px(4f)) })
 		val dots = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, 0, px(8f)) }
