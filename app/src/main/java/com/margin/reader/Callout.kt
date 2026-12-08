@@ -36,8 +36,8 @@ object Callout {
 	}
 
 	/** [k1], [k2]: bend points the user dragged (null: Margin picks them). Elbow uses k1, curved uses both. */
-	class Shape(val tip: PointF, var box: RectF, var text: String, val style: Style, var k1: PointF? = null, var k2: PointF? = null) {
-		fun copy() = Shape(PointF(tip.x, tip.y), RectF(box), text, style.copy(), k1?.let { PointF(it.x, it.y) }, k2?.let { PointF(it.x, it.y) })
+	class Shape(val tip: PointF, var box: RectF, var text: String, val style: Style, var k1: PointF? = null, var k2: PointF? = null, var anchorId: Int = 0) {
+		fun copy() = Shape(PointF(tip.x, tip.y), RectF(box), text, style.copy(), k1?.let { PointF(it.x, it.y) }, k2?.let { PointF(it.x, it.y) }, anchorId)
 	}
 
 	val COLORS = intArrayOf(0xFF1F6FEB.toInt(), 0xFFD1242F.toInt(), 0xFF1A7F37.toInt(), 0xFFBF8700.toInt(), 0xFF8250DF.toInt(), 0xFF24292F.toInt())
@@ -64,7 +64,7 @@ object Callout {
 		.put("tx", s.tip.x.toDouble()).put("ty", s.tip.y.toDouble())
 		.put("bl", s.box.left.toDouble()).put("bt", s.box.top.toDouble()).put("br", s.box.right.toDouble()).put("bb", s.box.bottom.toDouble())
 		.put("k", s.style.leader).put("l", s.style.line).put("b", s.style.box).put("c", s.style.color).put("s", s.style.size.toDouble())
-		.put("lk", s.style.locked)
+		.put("lk", s.style.locked).put("anchor", s.anchorId)
 		.apply { s.k1?.let { put("k1x", it.x.toDouble()); put("k1y", it.y.toDouble()) }; s.k2?.let { put("k2x", it.x.toDouble()); put("k2y", it.y.toDouble()) } }
 		.toString()
 
@@ -75,7 +75,7 @@ object Callout {
 				RectF(o.getDouble("bl").toFloat(), o.getDouble("bt").toFloat(), o.getDouble("br").toFloat(), o.getDouble("bb").toFloat()),
 				text, Style(3, 0, if (o.optInt("b") == 3) 1 else 0, o.optInt("c", COLORS[0]), o.optDouble("s", 11.0).toFloat(), o.optBoolean("lk")),
 				if (o.has("k1x")) PointF(o.getDouble("k1x").toFloat(), o.getDouble("k1y").toFloat()) else null,
-				if (o.has("k2x")) PointF(o.getDouble("k2x").toFloat(), o.getDouble("k2y").toFloat()) else null)
+				if (o.has("k2x")) PointF(o.getDouble("k2x").toFloat(), o.getDouble("k2y").toFloat()) else null, o.optInt("anchor", 0))
 		}
 	} catch (_: Throwable) { null }
 
