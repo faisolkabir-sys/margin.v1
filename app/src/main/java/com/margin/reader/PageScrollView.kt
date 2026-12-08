@@ -1675,9 +1675,25 @@ class PageScrollView(ctx: Context) : View(ctx) {
 				if (b.contains(x, y)) return an
 			}
 		}
+		// A compact linked callout is selectable from its marker; the linked highlight is
+		// also an activation target for the same note popover.
+		for (an in ls.asReversed()) {
+			if (an.hidden || an.co.isEmpty()) continue
+			val sh = Callout.parse(an.co, an.contents) ?: continue
+			if (sh.anchorId <= 0) continue
+			val marker = RectF(sh.box.left, sh.box.top, sh.box.left + 22f, sh.box.top + 22f)
+			marker.inset(-slop, -slop)
+			if (marker.contains(x, y)) return an
+		}
 		for (an in ls.asReversed()) {
 			if (an.hidden || !an.isMarkup) continue
-			if (an.quads.any { q -> x in (minOf(q[0], q[4]) - slop)..(maxOf(q[2], q[6]) + slop) && y in (minOf(q[1], q[3]) - slop)..(maxOf(q[5], q[7]) + slop) }) return an
+			val hit = an.quads.any { q -> x in (minOf(q[0], q[4]) - slop)..(maxOf(q[2], q[6]) + slop) && y in (minOf(q[1], q[3]) - slop)..(maxOf(q[5], q[7]) + slop) }
+			if (hit) {
+				val linked = ls.asReversed().firstOrNull { candidate ->
+					if (candidate.co.isEmpty()) false else Callout.parse(candidate.co, candidate.contents)?.anchorId == an.id
+				}
+				return linked ?: an
+			}
 		}
 		for (an in ls.asReversed()) {
 			if (an.isInk && nearInk(an, x, y, slop * 1.5f)) return an
