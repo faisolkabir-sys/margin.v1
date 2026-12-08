@@ -1332,10 +1332,11 @@ class ReaderActivity : Activity(), PageScrollView.Listener, PageSlider.Listener 
 			"note" -> setTool(if (tool == Tool.NOTE) Tool.NONE else Tool.NOTE)
 			"callout" -> {
 				if (pages.selection != null) createCalloutFromSelection()
+				else if (tool == Tool.PLACE && placeKind == "callout") setTool(Tool.NONE)
 				else {
 					placeKind = "callout"
-					setTool(if (tool == Tool.PLACE && placeKind == "callout") Tool.NONE else Tool.PLACE)
-					if (tool == Tool.PLACE) toast("Drag from the passage to where the callout box should sit")
+					setTool(Tool.PLACE)
+					toast("Drag from the passage to where the callout box should sit")
 				}
 			}
 			"textbox", "typewriter", "picture", "stamp", "file" -> {
