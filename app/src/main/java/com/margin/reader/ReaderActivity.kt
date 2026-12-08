@@ -1375,6 +1375,30 @@ class ReaderActivity : Activity(), PageScrollView.Listener, PageSlider.Listener 
 		}
 	}
 
+	/** Creates a highlighted passage with a linked, compact callout note. */
+	private fun createCalloutFromSelection() {
+		val sel = pages.selection ?: return
+		val quads = pages.selectionQuads()
+		if (quads.isEmpty()) return
+		val page = sel.page
+		val text = pages.selectionText()
+		val q = quads.last()
+		val x = maxOf(q[2], q[6])
+		val y = (q[1] + q[5]) / 2f
+		val d = cur ?: return
+		val e = d.engine ?: return
+		val area = RectF(0f, 0f, e.widths.getOrElse(page) { 612f }, e.heights.getOrElse(page) { 792f })
+		pages.clearSelection()
+		Callout.dialog(this, "Note on highlighted text", "", Callout.lastStyle(this)) { note, style ->
+			val tip = PointF(x, y)
+			val sh = Callout.Shape(tip, Callout.boxFor(tip, minOf(x + 36f, area.right - 24f), y - 24f, note, style.size, area), note, style)
+			sh.anchorId = -1 // The engine replaces this with the new highlight annotation id.
+			e.addMarkupCallout(page, quads, colourFor("highlighter"), sh, Store.lastStyle(this, "note") ?: TextStyle()) { list, id ->
+				edited(d, page, list, "Highlight note added", newId = id)
+			}
+		}
+	}
+
 	/** A callout pointing at (x, y), its box in the margin beside it (from a text selection). */
 	private fun calloutAt(page: Int, x: Float, y: Float) {
 		Callout.dialog(this, "New callout", "", Callout.lastStyle(this)) { text, st ->
@@ -1635,7 +1659,7 @@ class ReaderActivity : Activity(), PageScrollView.Listener, PageSlider.Listener 
 		notePop?.let { if (key == notePopKey) { it.markColour(an.color); it.reanchor(r); return } }
 		closeNotePopover()
 		val isBox = an.obj?.kind == Obj.TEXTBOX
-		val isCo = an.co.isNotEmpty()
+		val isCo = an.co.isNotEmpty() || an.isCallout
 		val hasMore = an.pics > 0 || an.files.isNotEmpty() || an.link != null
 		val body = if (an.text.isBlank() && hasMore) null else Ui.text(c, "", 15f).also {
 			if (an.text.isBlank()) { it.text = "Empty note — tap to write"; it.setTextColor(Ui.MUTED) } else styledText(it, an.text, an.obj?.style ?: an.style)
@@ -1679,7 +1703,7 @@ class ReaderActivity : Activity(), PageScrollView.Listener, PageSlider.Listener 
 			RectF(x - 1f, y - 1f, x + 1f, y + 1f)
 		} else pages.selectionRect() ?: run { hideSelBar(); return }
 		val longCallout = sa != null && sa.second.co.isNotEmpty() && Callout.parse(sa.second.co, sa.second.contents)?.let { Callout.isCut(it) } == true
-		if (ep == null && sel == null && sa != null && (sa.second.isNote || sa.second.obj?.kind == Obj.TEXTBOX || longCallout)) {
+		if (ep == null && sel == null && sa != null && (sa.second.isNote || sa.second.obj?.kind == Obj.TEXTBOX || sa.second.co.isNotEmpty() || sa.second.isCallout || (sa.second.isMarkup && sa.second.contents.isNotBlank()) || longCallout)) {
 			selScroll.visibility = View.GONE; noteCard.visibility = View.GONE
 			showNotePopover(sa.first, sa.second, r); return
 		}
@@ -1826,12 +1850,7 @@ class ReaderActivity : Activity(), PageScrollView.Listener, PageSlider.Listener 
 				openEditor(EditTarget.HighlightNote(sel.page, quads, colourFor("highlighter"), PDFAnnotation.TYPE_HIGHLIGHT), "")
 			}
 			"copy" -> { copy(pages.selectionText()); pages.clearSelection() }
-			"callout" -> {
-				val sel = pages.selection ?: return
-				val q = pages.selectionQuads().lastOrNull() ?: return
-				pages.clearSelection()
-				calloutAt(sel.page, maxOf(q[2], q[6]), (q[1] + q[5]) / 2f)
-			}
+			"callout" -> createCalloutFromSelection()
 			"tonote" -> selectionToNotebook(null)
 			"bookmark" -> { val page = pages.selection?.page ?: pages.page; togglePageBookmark(page) }
 			"capture" -> capture(pages.selectionRect())
