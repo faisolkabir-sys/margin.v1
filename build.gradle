@@ -1,0 +1,19 @@
+// Margin (native). Project layout follows Artifex's mupdf-android-viewer (AGPL-3.0); see third_party/.
+buildscript {
+	repositories {
+		google()
+		mavenCentral()
+	}
+	dependencies {
+		classpath 'com.android.tools.build:gradle:8.5.2'
+		classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21'
+	}
+}
+
+allprojects {
+	repositories {
+		google()
+		mavenCentral()
+		maven { url 'https://maven.ghostscript.com/' }
+	}
+}
