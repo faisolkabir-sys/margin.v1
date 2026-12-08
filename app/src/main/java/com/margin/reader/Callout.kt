@@ -209,33 +209,22 @@ object Callout {
 		fun y(v: Float) = f(r.bottom - v)
 		val sb = StringBuilder()
 		val (cr, cg, cb) = rgb(st.color).let { Triple(f(it[0]), f(it[1]), f(it[2])) }
-		val fill = when (st.box) { 0 -> Color.WHITE; 2, 3 -> tint(st.color); else -> 0 }
+		val fill = if (st.box == 0) Color.WHITE else tint(st.color)
 		val (fr, fg, fb) = rgb(fill).let { Triple(f(it[0]), f(it[1]), f(it[2])) }
 		sb.append("q 1 J 1 j ").append(f(lw)).append(" w ").append("$cr $cg $cb RG $cr $cg $cb rg\n")
 
-		// Leader (or the bubble's tail).
-		if (st.box == 3) {
-			val ang = Math.atan2((t.y - a0.y).toDouble(), (t.x - a0.x).toDouble())
-			val qx = (-Math.sin(ang) * 7).toFloat(); val qy = (Math.cos(ang) * 7).toFloat()
-			sb.append("$fr $fg $fb rg ${x(a0.x + qx)} ${y(a0.y + qy)} m ${x(t.x)} ${y(t.y)} l ${x(a0.x - qx)} ${y(a0.y - qy)} l h B\n")
-		} else {
-			sb.append("${x(a0.x)} ${y(a0.y)} m ")
-			when {
-				k != null && st.leader == 1 -> sb.append("${x(k.x)} ${y(k.y)} l ${x(t.x)} ${y(t.y)} l S\n")
-				ks.size == 2 -> sb.append("${x(ks[0].x)} ${y(ks[0].y)} ${x(ks[1].x)} ${y(ks[1].y)} ${x(t.x)} ${y(t.y)} c S\n")
-				else -> sb.append("${x(t.x)} ${y(t.y)} l S\n")
-			}
-			// Filled arrowhead at the tip, pointing away from the last bend.
-			val from = ks.lastOrNull() ?: a0
-			val ang = Math.atan2((t.y - from.y).toDouble(), (t.x - from.x).toDouble())
-			val len = 5f + lw * 1.5f
-			val bx = t.x - (Math.cos(ang) * len).toFloat(); val by = t.y - (Math.sin(ang) * len).toFloat()
-			val px = (-Math.sin(ang) * len * 0.45).toFloat(); val py = (Math.cos(ang) * len * 0.45).toFloat()
-			sb.append("${x(t.x)} ${y(t.y)} m ${x(bx + px)} ${y(by + py)} l ${x(bx - px)} ${y(by - py)} l h f\n")
-		}
-
+		// Fixed solid connector: start at the box, pass through two 90-degree elbows, end at the anchor.
+		sb.append("${x(a0.x)} ${y(a0.y)} m ")
+		for (knee in ks) sb.append("${x(knee.x)} ${y(knee.y)} l ")
+		sb.append("${x(t.x)} ${y(t.y)} l S\n")
+		val from = ks.lastOrNull() ?: a0
+		val ang = Math.atan2((t.y - from.y).toDouble(), (t.x - from.x).toDouble())
+		val len = 5f + lw * 1.5f
+		val bx = t.x - (Math.cos(ang) * len).toFloat(); val by = t.y - (Math.sin(ang) * len).toFloat()
+		val px = (-Math.sin(ang) * len * 0.45).toFloat(); val py = (Math.cos(ang) * len * 0.45).toFloat()
+		sb.append("${x(t.x)} ${y(t.y)} m ${x(bx + px)} ${y(by + py)} l ${x(bx - px)} ${y(by - py)} l h f\n")
 		// Box.
-		val rad = if (st.box == 3) 8f else 3f
+		val rad = if (st.box == 1) 8f else 5f
 		val bl = b.left; val bt = b.top; val br = b.right; val bb = b.bottom
 		val q = rad * 0.55f
 		fun rr() = "${x(bl + rad)} ${y(bt)} m ${x(br - rad)} ${y(bt)} l ${x(br - rad + q)} ${y(bt)} ${x(br)} ${y(bt + rad - q)} ${x(br)} ${y(bt + rad)} c " +
