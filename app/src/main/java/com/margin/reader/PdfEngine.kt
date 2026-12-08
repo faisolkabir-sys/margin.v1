@@ -985,6 +985,21 @@ class PdfEngine(private val ctx: Context) {
 		}
 	}
 
+	/** Adds a highlighted passage and its linked compact callout as one undoable PDF edit. */
+	fun addMarkupCallout(page: Int, quads: List<FloatArray>, rgb: Int, sh: Callout.Shape, st: TextStyle,
+		onDone: (List<Annot>?, Int) -> Unit) = edit(page, "Highlight with note", onDone) { pg ->
+		val mark = pg.createAnnotation(PDFAnnotation.TYPE_HIGHLIGHT)
+		mark.setQuadPoints(quads.map { Quad(it[0], it[1], it[2], it[3], it[4], it[5], it[6], it[7]) }.toTypedArray())
+		mark.setColor(rgbFloats(rgb))
+		writeText(mark, sh.text, st)
+		stamp(mark); upd(mark)
+		sh.anchorId = idOf(mark)
+		val callout = pg.createAnnotation(PDFAnnotation.TYPE_FREE_TEXT)
+		Callout.write(pdf ?: throw IllegalStateException("not a PDF"), callout, sh)
+		stamp(callout)
+		idOf(callout)
+	}
+
 	/* ----- highlights, underlines, strike-outs, squiggles ----- */
 
 	fun addMarkup(page: Int, type: Int, quads: List<FloatArray>, rgb: Int, note: String?, st: TextStyle?, pics: List<ByteArray>,
