@@ -1648,7 +1648,7 @@ class ReaderActivity : Activity(), PageScrollView.Listener, PageSlider.Listener 
 			extras += HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; addView(row) }
 		}
 		for (rp in replies) extras += Ui.text(c, "↳ " + rp.contents, 13.5f, Ui.MUTED).apply { setPadding(0, Ui.dp(c, 6f), 0, 0) }
-		val pop = NotePopover(root, if (isCo) "Callout" else if (isBox) "Text box" else "Note", body, extras, colours, an.color, an.pics,
+		val pop = NotePopover(root, if (isCo) "Note / Comment" else if (isBox) "Text box" else "Note", body, extras, colours, an.color, an.pics,
 			NotePopover.Actions(
 				edit = { editSelected() },
 				share = { Images.shareText(c, an.text, "Share note") },
