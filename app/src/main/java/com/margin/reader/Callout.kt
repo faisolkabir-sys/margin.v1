@@ -233,11 +233,7 @@ object Callout {
 			"${x(br)} ${y(bb - rad)} l ${x(br)} ${y(bb - rad + q)} ${x(br - rad + q)} ${y(bb)} ${x(br - rad)} ${y(bb)} c " +
 			"${x(bl + rad)} ${y(bb)} l ${x(bl + rad - q)} ${y(bb)} ${x(bl)} ${y(bb - rad + q)} ${x(bl)} ${y(bb - rad)} c " +
 			"${x(bl)} ${y(bt + rad)} l ${x(bl)} ${y(bt + rad - q)} ${x(bl + rad - q)} ${y(bt)} ${x(bl + rad)} ${y(bt)} c h "
-		when (st.box) {
-			0, 3 -> sb.append("$fr $fg $fb rg ").append(rr()).append("B\n")
-			2 -> sb.append("$fr $fg $fb rg ").append(rr()).append("f\n")
-			else -> sb.append("3 w ${x(bl)} ${y(bt)} m ${x(bl)} ${y(bb)} l S ").append(f(lw)).append(" w\n")
-		}
+		sb.append("$fr $fg $fb rg ").append(rr()).append("B\n")
 
 		// Text.
 		sb.append("0.1 0.1 0.1 rg BT /Helv ${f(st.size)} Tf\n")
