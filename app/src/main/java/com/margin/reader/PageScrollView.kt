@@ -1433,6 +1433,10 @@ class PageScrollView(ctx: Context) : View(ctx) {
 	}
 
 	private fun annotScreenRect(p: Int, an: PdfEngine.Annot, whole: Boolean = false): RectF {
+		if (an.co.isNotEmpty()) {
+			val sh = Callout.parse(an.co, an.contents)
+			if (sh != null && sh.anchorId > 0) return RectF(psx(p, sh.box.left), psy(p, sh.box.top), psx(p, sh.box.left + 18f), psy(p, sh.box.top + 18f))
+		}
 		val o = an.obj
 		if (o != null && !whole) return RectF(psx(p, o.box.left), psy(p, o.box.top), psx(p, o.box.right), psy(p, o.box.bottom))
 		if (an.quads.isNotEmpty()) {
