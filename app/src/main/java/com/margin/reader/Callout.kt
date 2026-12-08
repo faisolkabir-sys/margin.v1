@@ -224,7 +224,7 @@ object Callout {
 		val len = 5f + lw * 1.5f
 		val bx = t.x - (Math.cos(ang) * len).toFloat(); val by = t.y - (Math.sin(ang) * len).toFloat()
 		val px = (-Math.sin(ang) * len * 0.45).toFloat(); val py = (Math.cos(ang) * len * 0.45).toFloat()
-		sb.append("${x(t.x)} ${y(t.y)} m ${x(bx + px)} ${y(by + py)} l ${x(bx - px)} ${y(by - py)} l h f\n")
+		sb.append("$cr $cg $cb rg ${x(t.x)} ${y(t.y)} m ${x(bx + px)} ${y(by + py)} l ${x(bx - px)} ${y(by - py)} l h f\n")
 		// Box.
 		val rad = if (st.box == 1) 8f else 5f
 		val bl = visibleBox.left; val bt = visibleBox.top; val br = visibleBox.right; val bb = visibleBox.bottom
