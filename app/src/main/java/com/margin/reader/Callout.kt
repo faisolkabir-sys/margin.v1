@@ -199,7 +199,7 @@ object Callout {
 		} catch (_: Throwable) { }
 		try { a.setColor(rgb(st.color)) } catch (_: Throwable) { }
 		try { a.setDefaultAppearance("Helv", st.size, floatArrayOf(0.1f, 0.1f, 0.1f)) } catch (_: Throwable) { }
-		try { a.setBorderWidth(if (st.box == 1 || st.box == 2) 0f else lw) } catch (_: Throwable) { }
+		try { a.setBorderWidth(lw) } catch (_: Throwable) { }
 		val po = a.getObject()
 		val rd = p.newArray()
 		rd.push(b.left - r.left); rd.push(b.top - r.top); rd.push(r.right - b.right); rd.push(r.bottom - b.bottom)
