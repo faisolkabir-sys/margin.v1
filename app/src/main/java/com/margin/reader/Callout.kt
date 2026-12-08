@@ -227,7 +227,7 @@ object Callout {
 		val px = (-Math.sin(ang) * len * 0.45).toFloat(); val py = (Math.cos(ang) * len * 0.45).toFloat()
 		sb.append("${x(t.x)} ${y(t.y)} m ${x(bx + px)} ${y(by + py)} l ${x(bx - px)} ${y(by - py)} l h f\n")
 		// Box.
-		val visibleBox = if (st.anchorId > 0) RectF(b.left, b.top, b.left + 18f, b.top + 18f) else RectF(b)
+		val visibleBox = if (s.anchorId > 0) RectF(b.left, b.top, b.left + 18f, b.top + 18f) else RectF(b)
 		val rad = if (st.box == 1) 8f else 5f
 		val bl = visibleBox.left; val bt = visibleBox.top; val br = visibleBox.right; val bb = visibleBox.bottom
 		val q = rad * 0.55f
