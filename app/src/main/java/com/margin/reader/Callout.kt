@@ -236,7 +236,7 @@ object Callout {
 			"${x(bl + rad)} ${y(bb)} l ${x(bl + rad - q)} ${y(bb)} ${x(bl)} ${y(bb - rad + q)} ${x(bl)} ${y(bb - rad)} c " +
 			"${x(bl)} ${y(bt + rad)} l ${x(bl)} ${y(bt + rad - q)} ${x(bl + rad - q)} ${y(bt)} ${x(bl + rad)} ${y(bt)} c h "
 		sb.append("$fr $fg $fb rg ").append(rr()).append("B\n")
-		if (st.box == 1 && st.anchorId <= 0) {
+		if (st.box == 1 && s.anchorId <= 0) {
 			val p1: PointF; val p2: PointF
 			if (a0.x == bl || a0.x == br) {
 				p1 = PointF(a0.x, (a0.y - 5f).coerceIn(bt + 4f, bb - 4f))
@@ -249,7 +249,7 @@ object Callout {
 		}
 
 		// Compact linked notes show a marker; the full text lives in Margin's NotePopover.
-		if (st.anchorId > 0) {
+		if (s.anchorId > 0) {
 			sb.append("0.1 0.1 0.1 rg BT /Helv 11 Tf 1 0 0 1 ${x(bl + 5f)} ${y(bt + 12f)} Tm (N) Tj ET\n")
 		} else {
 			sb.append("0.1 0.1 0.1 rg BT /Helv ${f(st.size)} Tf\n")
