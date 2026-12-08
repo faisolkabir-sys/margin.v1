@@ -1292,8 +1292,8 @@ class PageScrollView(ctx: Context) : View(ctx) {
 			val a = Callout.start(c); val ks = Callout.knees(c)
 			val path = android.graphics.Path()
 			path.moveTo(psx(p, a.x), psy(p, a.y))
-			if (ks.size == 2) path.cubicTo(psx(p, ks[0].x), psy(p, ks[0].y), psx(p, ks[1].x), psy(p, ks[1].y), psx(p, c.tip.x), psy(p, c.tip.y))
-			else { for (k in ks) path.lineTo(psx(p, k.x), psy(p, k.y)); path.lineTo(psx(p, c.tip.x), psy(p, c.tip.y)) }
+			for (k in ks) path.lineTo(psx(p, k.x), psy(p, k.y))
+			path.lineTo(psx(p, c.tip.x), psy(p, c.tip.y))
 			canvas.drawPath(path, dashPaint)
 		}
 		// A short ring at the tip on selecting, so the eye finds what the callout points at.
@@ -1310,16 +1310,12 @@ class PageScrollView(ctx: Context) : View(ctx) {
 			canvas.drawCircle(psx(p, x), psy(p, y), Ui.dpf(context, r), handlePaint)
 		}
 		dot(c.tip.x, c.tip.y, 6f)
-		for (k in Callout.knees(c)) dot(k.x, k.y, 5f)
 		dot(c.box.right, c.box.bottom, 5f)
 	}
 
 	private fun coHit(p: Int, c: Callout.Shape, x: Float, y: Float, grab: Float): Int {
 		fun near(px: Float, py: Float) = Math.hypot((x - psx(p, px)).toDouble(), (y - psy(p, py)).toDouble()) < grab
 		if (near(c.tip.x, c.tip.y)) return 1
-		val ks = Callout.knees(c)
-		if (ks.isNotEmpty() && near(ks[0].x, ks[0].y)) return 2
-		if (ks.size > 1 && near(ks[1].x, ks[1].y)) return 3
 		if (near(c.box.right, c.box.bottom)) return 5
 		val b = RectF(psx(p, c.box.left), psy(p, c.box.top), psx(p, c.box.right), psy(p, c.box.bottom))
 		return if (b.contains(x, y)) 4 else 0
@@ -1330,11 +1326,6 @@ class PageScrollView(ctx: Context) : View(ctx) {
 		val ks = Callout.knees(c)
 		when (coPart) {
 			1 -> c.tip.set(x, y)
-			2, 3 -> {
-				if (c.k1 == null && ks.isNotEmpty()) c.k1 = android.graphics.PointF(ks[0].x, ks[0].y)
-				if (c.k2 == null && ks.size > 1) c.k2 = android.graphics.PointF(ks[1].x, ks[1].y)
-				(if (coPart == 2) c.k1 else c.k2)?.set(x, y)
-			}
 			4 -> { c.box.offset(x - coLastX, y - coLastY); c.k1 = null; c.k2 = null }
 			5 -> { c.box.right = maxOf(c.box.left + 40f, x); c.box.bottom = maxOf(c.box.top + 16f, y) }
 		}
