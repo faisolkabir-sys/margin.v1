@@ -2,7 +2,7 @@ name: Build Margin APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, feature/unified-callout-redesign ]
   workflow_dispatch:
 
 permissions:
