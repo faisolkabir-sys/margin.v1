@@ -189,23 +189,26 @@ class PdfEngine(private val ctx: Context) {
 				if (uri.scheme == "content") {
 					// Read the file in place through its descriptor, without copying it.
 					try {
-						val fd = ctx.contentResolver.openFileDescriptor(uri, "r")
+						// Ask the provider for a genuinely writable descriptor. A read-only
+						// descriptor cannot be used for incremental PDF saves.
+						val fd = ctx.contentResolver.openFileDescriptor(uri, "rw")
 						if (fd != null) {
 							pfd = fd
 							d = Document.openDocument("/proc/self/fd/" + fd.fd)
 							openedInPlace = true
-							mode = "read in place (" + (fd.statSize / 1024 / 1024) + " MB)"
+							mode = "opened in place read/write (" + (fd.statSize / 1024 / 1024) + " MB)"
 						}
 					} catch (t: Throwable) {
-						log("in place failed: $t")
+						log("read/write in-place open unavailable; using a private working copy: $t")
 						try { pfd?.close() } catch (_: Throwable) { }
 						pfd = null
 						d = null
 					}
 					if (d == null) {
 						val f = copyOnce(uri)
+						this@PdfEngine.uri = Uri.fromFile(f)
 						d = Document.openDocument(f.absolutePath)
-						mode = "copied to the cache once (" + (f.length() / 1024 / 1024) + " MB)"
+						mode = "private working copy (" + (f.length() / 1024 / 1024) + " MB); source left untouched"
 					}
 				} else {
 					privateNotebook(uri)?.let { f ->
@@ -280,18 +283,27 @@ class PdfEngine(private val ctx: Context) {
 	}
 
 	private fun copyOnce(uri: Uri): File {
-		val dir = File(ctx.cacheDir, "open").apply { mkdirs() }
+		// A read-only SAF source gets a durable app-private working copy. Do not put
+		// editable PDFs in cacheDir: Android may evict them, losing the user's notes.
+		val dir = File(ctx.filesDir, "working-pdfs").apply { mkdirs() }
 		val meta = Files.meta(ctx, uri)
 		val ext = meta.name.substringAfterLast('.', "pdf").lowercase().take(5)
 		val out = File(dir, "doc-" + Integer.toHexString(uri.toString().hashCode()) + "." + ext)
-		if (meta.size > 0 && out.exists() && out.length() == meta.size) return out
-		// Keep at most two copies.
-		dir.listFiles()?.sortedBy { it.lastModified() }?.dropLast(1)?.forEach { if (it != out) it.delete() }
-		ctx.contentResolver.openInputStream(uri).use { inp ->
-			if (inp == null) throw IllegalStateException("Android could not open the file")
-			FileOutputStream(out).use { os -> inp.copyTo(os, 256 * 1024) }
-		}
-		return out
+		if (out.isFile && out.length() > 0L) return out
+		val tmp = File(dir, out.name + ".tmp")
+		try {
+			ctx.contentResolver.openInputStream(uri).use { inp ->
+				if (inp == null) throw IllegalStateException("Android could not open the file")
+				FileOutputStream(tmp).use { os ->
+					inp.copyTo(os, 256 * 1024)
+					os.fd.sync()
+				}
+			}
+			if (tmp.length() == 0L || (meta.size > 0 && tmp.length() != meta.size))
+				throw IOException("The source PDF could not be copied completely")
+			Os.rename(tmp.absolutePath, out.absolutePath)
+			return out
+		} finally { if (tmp.exists()) tmp.delete() }
 	}
 
 	/* ---------- pages (worker only) ---------- */
@@ -955,7 +967,7 @@ class PdfEngine(private val ctx: Context) {
 		}
 		bg(P_VISIBLE) {
 			try {
-				if (doc == null) throw IllegalStateException("Document not open")
+				if (doc == null || pdf == null) throw IllegalStateException("Document unavailable; reopen the PDF before editing")
 				val pg = load(page).page as? PDFPage ?: throw IllegalStateException("Only PDF files can have notes")
 				val newId = op(name) {
 					val id = body(pg)
@@ -1851,6 +1863,7 @@ class PdfEngine(private val ctx: Context) {
 	 * bypasses accepted edit jobs. Private notebooks use an atomic full-save fallback.
 	 */
 	fun save(first: Boolean = false, compact: Boolean = false, onDone: (String?) -> Unit) {
+		if (closed) { onDone("Document closed"); return }
 		val u = uri
 		post(object : Job(P_PREFETCH) {
 			override fun run() {
@@ -1967,20 +1980,29 @@ class PdfEngine(private val ctx: Context) {
 			if (notebook == null || published || tmp.length() == 0L) tmp.delete()
 			else log("Notebook recovery candidate: " + tmp.name)
 		}
-		// The file under the open document was replaced: open it again.
+		// The file under the open document was replaced. Clear the old native
+		// handles BEFORE destroying them so no later edit can reuse a dead MuPDF object.
 		for (l in loaded.values) free(l)
 		loaded.clear()
-		try { doc?.destroy() } catch (_: Throwable) { }
+		val oldDoc = doc
+		doc = null
+		pdf = null
+		try { oldDoc?.destroy() } catch (_: Throwable) { }
 		try { pfd?.close() } catch (_: Throwable) { }
 		pfd = null
-		val d: Document = if (u.scheme == "content") {
-			val fd = ctx.contentResolver.openFileDescriptor(u, "r") ?: throw IOException("could not reopen")
+		val reopened: Document = if (u.scheme == "content") {
+			val fd = ctx.contentResolver.openFileDescriptor(u, "rw") ?: throw IOException("could not reopen writable PDF")
 			pfd = fd
 			Document.openDocument("/proc/self/fd/" + fd.fd)
 		} else Document.openDocument(u.path ?: "")
-		doc = d
-		pdf = (d as? PDFDocument) ?: (Reflect.callOrNull(d, "asPDF") as? PDFDocument)
-		try { pdf?.enableJournal() } catch (_: Throwable) { }
+		val reopenedPdf = (reopened as? PDFDocument) ?: (Reflect.callOrNull(reopened, "asPDF") as? PDFDocument)
+		if (reopenedPdf == null) {
+			try { reopened.destroy() } catch (_: Throwable) { }
+			throw IOException("The saved file could not be reopened as a PDF")
+		}
+		doc = reopened
+		pdf = reopenedPdf
+		try { reopenedPdf.enableJournal() } catch (_: Throwable) { }
 		log("reopened after saving")
 	}
 
