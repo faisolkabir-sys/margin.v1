@@ -986,12 +986,11 @@ class PdfEngine(private val ctx: Context) {
 	}
 
 	/** Adds a highlighted passage and its linked compact callout as one undoable PDF edit. */
-	fun addMarkupCallout(page: Int, quads: List<FloatArray>, rgb: Int, sh: Callout.Shape, st: TextStyle,
+	fun addMarkupCallout(page: Int, quads: List<FloatArray>, rgb: Int, sh: Callout.Shape,
 		onDone: (List<Annot>?, Int) -> Unit) = edit(page, "Highlight with note", onDone) { pg ->
 		val mark = pg.createAnnotation(PDFAnnotation.TYPE_HIGHLIGHT)
 		mark.setQuadPoints(quads.map { Quad(it[0], it[1], it[2], it[3], it[4], it[5], it[6], it[7]) }.toTypedArray())
 		mark.setColor(rgbFloats(rgb))
-		writeText(mark, sh.text, st)
 		stamp(mark); upd(mark)
 		sh.anchorId = idOf(mark)
 		val callout = pg.createAnnotation(PDFAnnotation.TYPE_FREE_TEXT)
@@ -1044,6 +1043,14 @@ class PdfEngine(private val ctx: Context) {
 		for (a in all) {
 			val r = try { readOne(a) } catch (_: Throwable) { null } ?: continue
 			if (r.replyTo in ids || (r.obj?.group ?: 0) in ids) gone.add(r.id)
+			val anchor = if (r.co.isNotEmpty()) Callout.parse(r.co, r.contents)?.anchorId ?: 0 else 0
+			if (anchor in ids) gone.add(r.id)
+			if (r.id in ids && r.isMarkup) {
+				for (candidate in all) {
+					val linked = try { readOne(candidate) } catch (_: Throwable) { null } ?: continue
+					if (linked.co.isNotEmpty() && Callout.parse(linked.co, linked.contents)?.anchorId == r.id) gone.add(linked.id)
+				}
+			}
 		}
 		for (a in all) if (idOf(a) in gone) pg.deleteAnnotation(a)
 		0
