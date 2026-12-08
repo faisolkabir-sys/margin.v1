@@ -147,7 +147,7 @@ object Callout {
 		}
 	}
 
-	/** The bend points: none (straight), the elbow's corner, or the curve's two control points. */
+	/** Two fixed 90-degree elbows; the route is recomputed from the box edge to the highlight anchor. */
 	fun knees(s: Shape): List<PointF> {
 		val a = start(s); val t = s.tip
 		val dx = t.x - a.x; val dy = t.y - a.y
@@ -155,8 +155,8 @@ object Callout {
 		val mx = (a.x + t.x) / 2f
 		val my = (a.y + t.y) / 2f
 		return listOf(
-			s.k1 ?: if (horizontal) PointF(mx, a.y) else PointF(a.x, my),
-			s.k2 ?: if (horizontal) PointF(mx, t.y) else PointF(t.x, my)
+			if (horizontal) PointF(mx, a.y) else PointF(a.x, my),
+			if (horizontal) PointF(mx, t.y) else PointF(t.x, my)
 		)
 	}
 
