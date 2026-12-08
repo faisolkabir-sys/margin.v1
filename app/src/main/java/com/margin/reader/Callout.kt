@@ -184,7 +184,8 @@ object Callout {
 		val st = s.style
 		val a0 = start(s); val ks = knees(s); val k = ks.firstOrNull(); val t = s.tip; val b = s.box
 		val lw = if (st.line == 1) 2f else 1f
-		val r = RectF(b)
+		val visibleBox = if (s.anchorId > 0) RectF(b.left, b.top, b.left + 18f, b.top + 18f) else RectF(b)
+		val r = RectF(visibleBox)
 		r.union(t.x, t.y)
 		for (p0 in ks) r.union(p0.x, p0.y)
 		r.inset(-8f, -8f)
@@ -202,7 +203,7 @@ object Callout {
 		try { a.setBorderWidth(lw) } catch (_: Throwable) { }
 		val po = a.getObject()
 		val rd = p.newArray()
-		rd.push(b.left - r.left); rd.push(b.top - r.top); rd.push(r.right - b.right); rd.push(r.bottom - b.bottom)
+		rd.push(visibleBox.left - r.left); rd.push(visibleBox.top - r.top); rd.push(r.right - visibleBox.right); rd.push(r.bottom - visibleBox.bottom)
 		po.put("RD", rd)
 		po.put(KEY, json(s))
 		try { a.update() } catch (_: Throwable) { }
@@ -212,9 +213,7 @@ object Callout {
 		fun y(v: Float) = f(r.bottom - v)
 		val sb = StringBuilder()
 		val (cr, cg, cb) = rgb(st.color).let { Triple(f(it[0]), f(it[1]), f(it[2])) }
-		val fill = if (st.box == 0) Color.WHITE else tint(st.color)
-		val (fr, fg, fb) = rgb(fill).let { Triple(f(it[0]), f(it[1]), f(it[2])) }
-		sb.append("q 1 J 1 j ").append(f(lw)).append(" w ").append("$cr $cg $cb RG $cr $cg $cb rg\n")
+		sb.append("q 1 J 1 j ").append(f(lw)).append(" w ").append("$cr $cg $cb RG\n")
 
 		// Fixed solid connector: start at the box, pass through two 90-degree elbows, end at the anchor.
 		sb.append("${x(a0.x)} ${y(a0.y)} m ")
@@ -227,7 +226,6 @@ object Callout {
 		val px = (-Math.sin(ang) * len * 0.45).toFloat(); val py = (Math.cos(ang) * len * 0.45).toFloat()
 		sb.append("${x(t.x)} ${y(t.y)} m ${x(bx + px)} ${y(by + py)} l ${x(bx - px)} ${y(by - py)} l h f\n")
 		// Box.
-		val visibleBox = if (s.anchorId > 0) RectF(b.left, b.top, b.left + 18f, b.top + 18f) else RectF(b)
 		val rad = if (st.box == 1) 8f else 5f
 		val bl = visibleBox.left; val bt = visibleBox.top; val br = visibleBox.right; val bb = visibleBox.bottom
 		val q = rad * 0.55f
@@ -235,7 +233,7 @@ object Callout {
 			"${x(br)} ${y(bb - rad)} l ${x(br)} ${y(bb - rad + q)} ${x(br - rad + q)} ${y(bb)} ${x(br - rad)} ${y(bb)} c " +
 			"${x(bl + rad)} ${y(bb)} l ${x(bl + rad - q)} ${y(bb)} ${x(bl)} ${y(bb - rad + q)} ${x(bl)} ${y(bb - rad)} c " +
 			"${x(bl)} ${y(bt + rad)} l ${x(bl)} ${y(bt + rad - q)} ${x(bl + rad - q)} ${y(bt)} ${x(bl + rad)} ${y(bt)} c h "
-		sb.append("$fr $fg $fb rg ").append(rr()).append("B\n")
+		sb.append(rr()).append("S\n")
 		if (st.box == 1) {
 			val p1: PointF; val p2: PointF
 			if (a0.x == bl || a0.x == br) {
@@ -245,7 +243,7 @@ object Callout {
 				p1 = PointF((a0.x - 5f).coerceIn(bl + 4f, br - 4f), a0.y)
 				p2 = PointF((a0.x + 5f).coerceIn(bl + 4f, br - 4f), a0.y)
 			}
-			sb.append("$fr $fg $fb rg $cr $cg $cb RG ${x(a0.x)} ${y(a0.y)} m ${x(p1.x)} ${y(p1.y)} l ${x(p2.x)} ${y(p2.y)} l h B\n")
+			sb.append("$cr $cg $cb RG ${x(a0.x)} ${y(a0.y)} m ${x(p1.x)} ${y(p1.y)} l ${x(p2.x)} ${y(p2.y)} l h S\n")
 		}
 
 		// Compact linked notes show a marker; the full text lives in Margin's NotePopover.
