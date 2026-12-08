@@ -1045,6 +1045,7 @@ class PdfEngine(private val ctx: Context) {
 			if (r.replyTo in ids || (r.obj?.group ?: 0) in ids) gone.add(r.id)
 			val anchor = if (r.co.isNotEmpty()) Callout.parse(r.co, r.contents)?.anchorId ?: 0 else 0
 			if (anchor in ids) gone.add(r.id)
+			if (r.id in ids && anchor > 0) gone.add(anchor)
 			if (r.id in ids && r.isMarkup) {
 				for (candidate in all) {
 					val linked = try { readOne(candidate) } catch (_: Throwable) { null } ?: continue
