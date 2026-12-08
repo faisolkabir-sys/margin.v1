@@ -1393,7 +1393,7 @@ class ReaderActivity : Activity(), PageScrollView.Listener, PageSlider.Listener 
 			val tip = PointF(x, y)
 			val sh = Callout.Shape(tip, Callout.boxFor(tip, minOf(x + 36f, area.right - 24f), y - 24f, note, style.size, area), note, style)
 			sh.anchorId = -1 // The engine replaces this with the new highlight annotation id.
-			e.addMarkupCallout(page, quads, colourFor("highlighter"), sh, Store.lastStyle(this, "note") ?: TextStyle()) { list, id ->
+			e.addMarkupCallout(page, quads, colourFor("highlighter"), sh) { list, id ->
 				edited(d, page, list, "Highlight note added", newId = id)
 			}
 		}
