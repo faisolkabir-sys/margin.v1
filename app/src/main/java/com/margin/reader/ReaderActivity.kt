@@ -1330,7 +1330,14 @@ class ReaderActivity : Activity(), PageScrollView.Listener, PageSlider.Listener 
 			"highlighter" -> setTool(if (tool == Tool.HIGHLIGHTER) Tool.NONE else Tool.HIGHLIGHTER)
 			"pen" -> setTool(if (penFamily(tool)) Tool.NONE else Tool.PEN)
 			"note" -> setTool(if (tool == Tool.NOTE) Tool.NONE else Tool.NOTE)
-			"callout", "textbox", "typewriter", "picture", "stamp", "file" -> {
+			"callout" -> {
+				if (pages.selection != null) createCalloutFromSelection()
+				else {
+					setTool(Tool.SELECT)
+					toast("Select text, then tap Callout")
+				}
+			}
+			"textbox", "typewriter", "picture", "stamp", "file" -> {
 				if (tool == Tool.PLACE && placeKind == id) { setTool(Tool.NONE); return }
 				placeKind = id
 				setTool(Tool.PLACE)
@@ -1347,7 +1354,7 @@ class ReaderActivity : Activity(), PageScrollView.Listener, PageSlider.Listener 
 	/** A tap while placing. */
 	override fun onPlace(page: Int, x0: Float, y0: Float, x1: Float, y1: Float, dragged: Boolean) {
 		val kind = placeKind
-		if (kind == "callout") { newCallout(page, x0, y0, x1, y1, dragged); return }
+		if (kind == "callout") { setTool(Tool.SELECT); toast("Select text, then tap Callout"); return }
 		val anchor: View = bottomBar
 		setTool(Tool.NONE)
 		when (kind) {
@@ -1391,7 +1398,9 @@ class ReaderActivity : Activity(), PageScrollView.Listener, PageSlider.Listener 
 		pages.clearSelection()
 		Callout.dialog(this, "Note on highlighted text", "", Callout.lastStyle(this)) { note, style ->
 			val tip = PointF(x, y)
-			val sh = Callout.Shape(tip, Callout.boxFor(tip, minOf(x + 36f, area.right - 24f), y - 24f, note, style.size, area), note, style)
+			val markerLeft = (x + 28f).coerceAtMost(area.right - 22f)
+			val markerTop = (y - 9f).coerceIn(area.top + 4f, area.bottom - 22f)
+			val sh = Callout.Shape(tip, RectF(markerLeft, markerTop, markerLeft + 18f, markerTop + 18f), note, style)
 			sh.anchorId = -1 // The engine replaces this with the new highlight annotation id.
 			e.addMarkupCallout(page, quads, colourFor("highlighter"), sh) { list, id ->
 				edited(d, page, list, "Highlight note added", newId = id)
@@ -1472,7 +1481,9 @@ class ReaderActivity : Activity(), PageScrollView.Listener, PageSlider.Listener 
 			val e = d.engine ?: return@dialog
 			val area = RectF(0f, 0f, e.widths.getOrElse(page) { 612f }, e.heights.getOrElse(page) { 792f })
 			st.locked = old.style.locked
-			val sh = Callout.Shape(old.tip, Callout.refit(old.box, text, st.size, area), text, st, old.k1, old.k2, old.anchorId)
+			val box = if (old.anchorId > 0) RectF(old.box.left, old.box.top, old.box.left + 18f, old.box.top + 18f)
+				else Callout.refit(old.box, text, st.size, area)
+			val sh = Callout.Shape(old.tip, box, text, st, old.k1, old.k2, old.anchorId)
 			e.updateCallout(page, an.id, sh) { list, id -> edited(d, page, list, "Callout changed", newId = id) }
 		}
 	}
