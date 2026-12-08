@@ -1348,11 +1348,30 @@ class PageScrollView(ctx: Context) : View(ctx) {
 		if (dragging == 12 && strokePage >= 0) {
 			val x0 = psx(strokePage, shape0x); val y0 = psy(strokePage, shape0y)
 			val x1 = psx(strokePage, shape1x); val y1 = psy(strokePage, shape1y)
-			dotPaint.color = Ui.ACCENT
-			canvas.drawCircle(x0, y0, Ui.dpf(context, 4f), dotPaint)
-			if (placeKind == "callout") canvas.drawLine(x0, y0, x1, y1, dashPaint)
 			val bw = Ui.dpf(context, 90f); val bh = Ui.dpf(context, 30f)
-			canvas.drawRoundRect(RectF(x1 - bw / 2f, y1 - bh / 2f, x1 + bw / 2f, y1 + bh / 2f), Ui.dpf(context, 4f), Ui.dpf(context, 4f), dashPaint)
+			if (placeKind == "callout") {
+				inkPaint.color = Ui.ACCENT
+				inkPaint.strokeWidth = Ui.dpf(context, 1.5f)
+				inkPaint.style = Paint.Style.STROKE
+				inkPaint.pathEffect = null
+				val midX = (x0 + x1) / 2f
+				val midY = (y0 + y1) / 2f
+				path.reset()
+				path.moveTo(x0, y0)
+				if (kotlin.math.abs(x1 - x0) >= kotlin.math.abs(y1 - y0)) {
+					path.lineTo(midX, y0); path.lineTo(midX, y1)
+				} else {
+					path.lineTo(x0, midY); path.lineTo(x1, midY)
+				}
+				path.lineTo(x1, y1)
+				canvas.drawPath(path, inkPaint)
+				canvas.drawRoundRect(RectF(x1 - bw / 2f, y1 - bh / 2f, x1 + bw / 2f, y1 + bh / 2f), Ui.dpf(context, 5f), Ui.dpf(context, 5f), inkPaint)
+				inkPaint.style = Paint.Style.STROKE
+			} else {
+				dotPaint.color = Ui.ACCENT
+				canvas.drawCircle(x0, y0, Ui.dpf(context, 4f), dotPaint)
+				canvas.drawRoundRect(RectF(x1 - bw / 2f, y1 - bh / 2f, x1 + bw / 2f, y1 + bh / 2f), Ui.dpf(context, 4f), Ui.dpf(context, 4f), dashPaint)
+			}
 		}
 		if (dragging == 10 && strokePage >= 0) {
 			inkPaint.color = toolColour
