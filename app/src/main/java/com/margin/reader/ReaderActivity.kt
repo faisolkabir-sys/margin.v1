@@ -1333,8 +1333,9 @@ class ReaderActivity : Activity(), PageScrollView.Listener, PageSlider.Listener 
 			"callout" -> {
 				if (pages.selection != null) createCalloutFromSelection()
 				else {
-					setTool(Tool.SELECT)
-					toast("Select text, then tap Callout")
+					placeKind = "callout"
+					setTool(if (tool == Tool.PLACE && placeKind == "callout") Tool.NONE else Tool.PLACE)
+					if (tool == Tool.PLACE) toast("Drag from the passage to where the callout box should sit")
 				}
 			}
 			"textbox", "typewriter", "picture", "stamp", "file" -> {
@@ -1354,7 +1355,7 @@ class ReaderActivity : Activity(), PageScrollView.Listener, PageSlider.Listener 
 	/** A tap while placing. */
 	override fun onPlace(page: Int, x0: Float, y0: Float, x1: Float, y1: Float, dragged: Boolean) {
 		val kind = placeKind
-		if (kind == "callout") { setTool(Tool.SELECT); toast("Select text, then tap Callout"); return }
+		if (kind == "callout") { newCallout(page, x0, y0, x1, y1, dragged); return }
 		val anchor: View = bottomBar
 		setTool(Tool.NONE)
 		when (kind) {
