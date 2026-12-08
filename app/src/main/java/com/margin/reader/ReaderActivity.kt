@@ -1446,7 +1446,7 @@ class ReaderActivity : Activity(), PageScrollView.Listener, PageSlider.Listener 
 		val locked = Callout.parse(an.co, an.contents)?.style?.locked == true
 		val m = android.widget.PopupMenu(this, v)
 		m.menu.add(0, 1, 0, if (locked) "Unlock" else "Lock")
-		m.menu.add(0, 2, 1, "Back to note")
+		if ((Callout.parse(an.co, an.contents)?.anchorId ?: 0) <= 0) m.menu.add(0, 2, 1, "Back to note")
 		m.setOnMenuItemClickListener { item -> closeNotePopover(); if (item.itemId == 1) toggleCalloutLock() else calloutBackToNote(); true }
 		m.show()
 	}
@@ -1472,7 +1472,7 @@ class ReaderActivity : Activity(), PageScrollView.Listener, PageSlider.Listener 
 			val e = d.engine ?: return@dialog
 			val area = RectF(0f, 0f, e.widths.getOrElse(page) { 612f }, e.heights.getOrElse(page) { 792f })
 			st.locked = old.style.locked
-			val sh = Callout.Shape(old.tip, Callout.refit(old.box, text, st.size, area), text, st, old.k1, old.k2)
+			val sh = Callout.Shape(old.tip, Callout.refit(old.box, text, st.size, area), text, st, old.k1, old.k2, old.anchorId)
 			e.updateCallout(page, an.id, sh) { list, id -> edited(d, page, list, "Callout changed", newId = id) }
 		}
 	}
